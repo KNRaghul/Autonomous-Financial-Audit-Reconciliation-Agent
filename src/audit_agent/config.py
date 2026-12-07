@@ -1,0 +1,47 @@
+"""Runtime settings, read from ``AUDIT_*`` environment variables.
+
+Money is integer cents and percentages are integer basis points, so no float ever reaches
+the reconciliation rules.
+"""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="AUDIT_", extra="ignore")
+
+    # Ollama / model
+    ollama_url: str = "http://localhost:11434"
+    model: str = "qwen3:4b"
+    seed: int = 0
+    temperature: float = Field(default=0.0, ge=0.0)
+    llm_timeout_s: float = Field(default=180.0, gt=0)
+
+    # Storage
+    db_path: Path = Path("data/ledger.db")
+    checkpoint_path: Path = Path("data/checkpoints.db")
+
+    # Reconciliation thresholds
+    high_value_cents: int = Field(default=1_000_000, ge=0)
+    overbill_tolerance_bp: int = Field(default=200, ge=0, le=10_000)
+    overbill_tolerance_abs_cents: int = Field(default=10_000, ge=0)
+    near_dup_window_days: int = Field(default=30, ge=0)
+
+    # Graph loop bounds
+    max_extract_retries: int = Field(default=2, ge=0)
+    max_report_retries: int = Field(default=2, ge=0)
+
+    # Optional services
+    rag_url: str | None = None
+    privacy_handoff_cmd: str | None = None
+
+    log_level: str = "INFO"
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()

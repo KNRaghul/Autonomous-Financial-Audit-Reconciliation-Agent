@@ -18,5 +18,5 @@ if [[ "${1:-}" == "--all" ]]; then
         echo "check.sh --all: Ollama not reachable at $url" >&2
         exit 1
     fi
-    uv run pytest -m integration
+    uv run pytest -m integration -s --durations=0
 fi

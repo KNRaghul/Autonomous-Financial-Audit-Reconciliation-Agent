@@ -196,6 +196,41 @@ class Evidence(_Frozen):
     rag: RagContext | None = None
 
 
+# --- LLM-facing schemas (no verdict / approval / status field, by design) ----------------------
+
+
+class _LLMOut(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class ExtractedLine(_LLMOut):
+    sku: str | None
+    description: str
+    quantity: int
+    unit_price: str = Field(description="Copied exactly as written in the invoice text")
+    line_total: str = Field(description="Copied exactly as written in the invoice text")
+
+
+class ExtractedInvoice(_LLMOut):
+    """What the model copies out of the OCR text. Money and dates stay verbatim strings;
+    Python (``grounding.verify_extraction``) checks and converts them."""
+
+    invoice_number: str
+    vendor_name: str
+    vendor_tax_id: str | None
+    po_number: str | None
+    invoice_date: str = Field(description="Copied exactly as written in the invoice text")
+    lines: list[ExtractedLine]
+    subtotal: str = Field(description="Copied exactly as written in the invoice text")
+    tax: str = Field(description="Copied exactly as written in the invoice text")
+    total: str = Field(description="Copied exactly as written in the invoice text")
+
+
+class ReportDraft(_LLMOut):
+    narrative: str
+    cited_ids: list[str]
+
+
 class AuditState(TypedDict, total=False):
     """LangGraph state (used from M4)."""
 

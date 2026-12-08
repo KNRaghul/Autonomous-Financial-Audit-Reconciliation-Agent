@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     seed: int = 0
     temperature: float = Field(default=0.0, ge=0.0)
     llm_timeout_s: float = Field(default=180.0, gt=0)
+    llm_backend: Literal["ollama", "openai"] = "ollama"
+    openai_base_url: str = "http://localhost:11434/v1"
+    openai_api_key: SecretStr | None = None
+    # "none" disables qwen3 thinking on OpenAI-compatible servers (Ollama /v1); "" omits it.
+    openai_reasoning_effort: str = "none"
 
     # Storage
     db_path: Path = Path("data/ledger.db")

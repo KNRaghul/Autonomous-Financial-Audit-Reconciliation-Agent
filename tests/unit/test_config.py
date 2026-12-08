@@ -24,7 +24,9 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert s.max_extract_retries == 2
     assert s.max_report_retries == 2
     assert s.rag_url is None
-    assert s.privacy_handoff_cmd is None
+    assert s.rag_timeout_s == 30.0
+    assert s.privacy_backend == "auto"
+    assert s.handoff_db_path == Path("data/handoff.db")
 
 
 def test_env_overrides(monkeypatch: pytest.MonkeyPatch) -> None:

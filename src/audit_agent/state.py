@@ -159,6 +159,43 @@ class HumanDecision(_Frozen):
     comment: str = ""
 
 
+class DecisionRecord(_Frozen):
+    """A row of ``audit_decisions`` as returned by sql_guard."""
+
+    decision_id: int
+    run_id: str
+    invoice_number: str
+    vendor_id: str | None
+    verdict: Verdict
+    action: Literal["approve", "reject", "auto_approve"]
+    reviewer: str
+    comment: str
+    decided_at: str
+    report_json: str
+
+
+# --- Evidence (tool outputs) -----------------------------------------------------------------
+
+
+class RagContext(_Frozen):
+    """Advisory answer from the optional Rag service. Never used by ``rules.py``."""
+
+    status: str
+    answer: str
+    citations: list[str]
+    found: bool
+
+
+class Evidence(_Frozen):
+    vendors: list[Vendor]
+    vendor: Vendor | None
+    po: PurchaseOrder | None
+    po_lines: list[POLine]
+    receipts: list[Receipt]
+    ledger: list[LedgerEntry]
+    rag: RagContext | None = None
+
+
 class AuditState(TypedDict, total=False):
     """LangGraph state (used from M4)."""
 
@@ -167,7 +204,7 @@ class AuditState(TypedDict, total=False):
     invoice: Invoice | None
     extraction_errors: list[str]
     extract_attempts: int
-    evidence: dict[str, object]
+    evidence: Evidence | None
     discrepancies: list[Discrepancy]
     verdict: Verdict
     report: AuditReport | None

@@ -56,6 +56,10 @@ python_version = "3.13"
 plugins = ["pydantic.mypy"]
 mypy_path = "src"
 
+[[tool.mypy.overrides]]
+module = ["mcp_suite.*"]  # path dependency ships no py.typed marker
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"

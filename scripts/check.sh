@@ -4,6 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+uv sync --all-groups --all-extras --quiet
+
 uv run ruff check .
 uv run ruff format --check .
 shopt -s nullglob

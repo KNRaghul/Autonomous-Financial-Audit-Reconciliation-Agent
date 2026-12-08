@@ -6,6 +6,7 @@ the reconciliation rules.
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -37,7 +38,9 @@ class Settings(BaseSettings):
 
     # Optional services
     rag_url: str | None = None
-    privacy_handoff_cmd: str | None = None
+    rag_timeout_s: float = Field(default=30.0, gt=0)
+    privacy_backend: Literal["auto", "handoff", "local"] = "auto"
+    handoff_db_path: Path = Path("data/handoff.db")
 
     log_level: str = "INFO"
 

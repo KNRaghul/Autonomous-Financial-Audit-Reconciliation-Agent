@@ -4,6 +4,7 @@ Money is integer cents everywhere. The verdict is set by ``rules.verdict_for`` a
 into ``AuditReport``; no LLM-facing schema carries a verdict field.
 """
 
+import operator
 from datetime import date
 from enum import StrEnum
 from typing import Annotated, Literal, TypedDict
@@ -231,11 +232,35 @@ class ReportDraft(_LLMOut):
     cited_ids: list[str]
 
 
+class ReviewRequest(_Frozen):
+    """Payload of the human-review interrupt: everything a reviewer needs to decide."""
+
+    run_id: str
+    source_id: str
+    verdict: Verdict
+    reasons: list[str]
+    suspicious_phrases: list[str]
+    report: AuditReport
+    allowed_actions: tuple[Literal["approve", "reject"], ...] = ("approve", "reject")
+
+
+class RunStatus(_Frozen):
+    """Where a run stands: returned by ``start_audit``, ``resume_audit`` and ``audit_status``."""
+
+    run_id: str
+    state: Literal["awaiting_review", "completed", "incomplete"]
+    verdict: Verdict | None = None
+    report: AuditReport | None = None
+    review: ReviewRequest | None = None
+    record: DecisionRecord | None = None
+
+
 class AuditState(TypedDict, total=False):
-    """LangGraph state (used from M4)."""
+    """LangGraph state. ``escalations`` and ``tool_calls`` accumulate across nodes."""
 
     run_id: str
     raw: RawInvoice
+    suspicious_phrases: list[str]
     invoice: Invoice | None
     extraction_errors: list[str]
     extract_attempts: int
@@ -244,5 +269,7 @@ class AuditState(TypedDict, total=False):
     verdict: Verdict
     report: AuditReport | None
     report_attempts: int
+    escalations: Annotated[list[str], operator.add]
     decision: HumanDecision | None
-    tool_calls: int
+    record: DecisionRecord | None
+    tool_calls: Annotated[int, operator.add]

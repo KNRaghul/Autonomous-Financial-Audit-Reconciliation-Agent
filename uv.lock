@@ -100,9 +100,12 @@ name = "audit-agent"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "aiosqlite" },
     { name = "fastapi" },
     { name = "httpx" },
+    { name = "langchain-core" },
     { name = "langgraph" },
+    { name = "langgraph-checkpoint" },
     { name = "langgraph-checkpoint-sqlite" },
     { name = "mcp" },
     { name = "pydantic" },
@@ -127,10 +130,13 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "aiosqlite", specifier = ">=0.20" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.27" },
-    { name = "langgraph", specifier = ">=0.2" },
-    { name = "langgraph-checkpoint-sqlite", specifier = ">=2.0" },
+    { name = "langchain-core", specifier = ">=1.0" },
+    { name = "langgraph", specifier = ">=1.2" },
+    { name = "langgraph-checkpoint", specifier = ">=4.3" },
+    { name = "langgraph-checkpoint-sqlite", specifier = ">=3.1" },
     { name = "mcp", specifier = ">=2.3,<3" },
     { name = "mcp-suite", marker = "extra == 'privacy'", directory = "../../mcp" },
     { name = "pydantic", specifier = ">=2.8" },

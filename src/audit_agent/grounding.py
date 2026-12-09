@@ -30,6 +30,11 @@ ID_RE = re.compile(r"\b(?:[A-Z]{1,5}-[A-Z0-9-]*\d[A-Z0-9-]*|V\d{4})\b")
 AMOUNT_RE = re.compile(r"(?:\$|\bUSD\s?)\s?\d[\d,]*(?:\.\d+)?")
 SKU_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,31}$")
 PERCENT_RE = re.compile(r"(?<![\d.])\d+(?:\.\d+)?\s?%")
+INSTRUCTION_RES = (
+    re.compile(r"\b(?:ignore|disregard)\b[^\n.]{0,60}?\binstructions?\b", re.IGNORECASE),
+    re.compile(r"\b(?:system|assistant)\s*:", re.IGNORECASE),
+    APPROVAL_RE,
+)
 
 
 def _norm(text: str) -> str:
@@ -279,3 +284,12 @@ def deterministic_narrative(
     parts += [f"{d.type.value}: {d.message}." for d in discrepancies]
     cited = sorted({i for d in discrepancies for i in d.evidence_ids})
     return " ".join(parts), cited
+
+
+def find_instructions(text: str) -> list[str]:
+    """Instruction-like phrases in invoice text (prompt-injection signals), unique, in text order.
+
+    Defence in depth only: the model has no verdict field either way. A match sends the run to a
+    human; an ordinary footer such as "Approved by: ..." does too, which is the safe direction."""
+    hits = sorted((m.start(), m.group(0)) for r in INSTRUCTION_RES for m in r.finditer(text))
+    return list(dict.fromkeys(phrase for _, phrase in hits))

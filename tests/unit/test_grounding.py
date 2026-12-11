@@ -4,9 +4,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from mcp import Client
 from pydantic import ValidationError
 
 from audit_agent.grounding import (
+    INVOICE_NUMBER_MAX,
     deterministic_narrative,
     format_bp,
     format_validation_errors,
@@ -14,6 +16,7 @@ from audit_agent.grounding import (
     verify_extraction,
     verify_report,
 )
+from audit_agent.mcp_servers.sql_guard import build_server
 from audit_agent.rules import MONEY_FORMAT_HINT
 from audit_agent.seed import ACME_OCR, _date, _money
 from audit_agent.state import (
@@ -152,6 +155,30 @@ def test_extraction_errors(over: dict[str, Any], error: str | None) -> None:
     else:
         assert inv is None
         assert any(error in e for e in errors), errors
+
+
+def test_invoice_number_is_capped_at_sql_guard_limit() -> None:
+    at_cap = "INV-" + "7" * 60
+    over_cap = at_cap + "7"
+    text = ACME_OCR.replace("INV-2026-00417", over_cap)
+    inv, errors = verify_extraction(_acme(invoice_number=over_cap), text)
+    assert inv is None
+    assert errors == [
+        "invoice_number: 65 characters is longer than 64; copy only the invoice number itself"
+    ]
+    inv, errors = verify_extraction(
+        _acme(invoice_number=at_cap), ACME_OCR.replace("INV-2026-00417", at_cap)
+    )
+    assert errors == []
+    assert inv is not None
+    assert inv.invoice_number == at_cap
+
+
+async def test_invoice_number_cap_matches_sql_guard(ledger_db: Path) -> None:
+    async with Client(build_server(ledger_db, allow_write=True)) as c:
+        tools = {t.name: t for t in (await c.list_tools()).tools}
+    field = tools["record_decision"].input_schema["properties"]["invoice_number"]
+    assert field["maxLength"] == INVOICE_NUMBER_MAX
 
 
 def test_vendor_name_case_insensitive_and_nulls() -> None:

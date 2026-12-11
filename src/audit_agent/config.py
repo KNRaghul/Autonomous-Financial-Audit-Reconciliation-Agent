@@ -47,6 +47,11 @@ class Settings(BaseSettings):
     privacy_backend: Literal["auto", "handoff", "local"] = "auto"
     handoff_db_path: Path = Path("data/handoff.db")
 
+    # API
+    # When set, /audit/* requires "Authorization: Bearer <token>".
+    api_token: SecretStr | None = None
+    shutdown_grace_s: int = Field(default=30, ge=1)  # in-flight audits get this long on SIGTERM
+
     log_level: str = "INFO"
 
 

@@ -24,6 +24,9 @@ dependencies = [
     "uvicorn>=0.30",
 ]
 
+[project.scripts]
+audit-agent = "audit_agent.cli:main"
+
 [project.optional-dependencies]
 privacy = ["mcp-suite"]
 

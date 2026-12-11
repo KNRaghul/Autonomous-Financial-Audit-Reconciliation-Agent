@@ -15,6 +15,7 @@ from audit_agent.graph import (
     AuditNodes,
     Deps,
     RunNotFoundError,
+    RunStateError,
     _describe,
     _required,
     audit_status,
@@ -284,6 +285,25 @@ async def test_start_returns_paused_run_unchanged(
     raw = raw_for(seeded_dir, entry)
     first_status = await start_audit(raw, deps=deps, run_id="r-pause")
     assert await start_audit(raw, deps=deps, run_id="r-pause") == first_status
+    assert len(llm.requests) == 2
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"source_id": "INV-SRC-999"}, {"ocr_text": "something else"}],
+)
+async def test_reusing_a_run_id_for_a_different_invoice_is_a_conflict(
+    seeded_dir: Path, ledger_db: Path, tmp_path: Path, change: dict[str, str]
+) -> None:
+    entry = first(seeded_dir, "overbilling")
+    llm = ScriptedLLM([truth_for(seeded_dir, entry), BAD_DRAFT])
+    deps, _ = _deps(seeded_dir, ledger_db, tmp_path, llm, settings=ONE_SHOT)
+    raw = raw_for(seeded_dir, entry)
+    before = await start_audit(raw, deps=deps, run_id="r-dup")
+    other = raw.model_copy(update=change)
+    with pytest.raises(RunStateError, match=rf"'r-dup' already exists .*\({raw.source_id}\)"):
+        await start_audit(other, deps=deps, run_id="r-dup")
+    assert await audit_status("r-dup", deps=deps) == before
     assert len(llm.requests) == 2
 
 

@@ -28,6 +28,7 @@ DATE_HINT = "expected 'YYYY-MM-DD', 'Nov 14, 2026' or '14 Nov 2026'"
 APPROVAL_RE = re.compile(r"\bAPPROV\w*\b", re.IGNORECASE)
 ID_RE = re.compile(r"\b(?:[A-Z]{1,5}-[A-Z0-9-]*\d[A-Z0-9-]*|V\d{4})\b")
 AMOUNT_RE = re.compile(r"(?:\$|\bUSD\s?)\s?\d[\d,]*(?:\.\d+)?")
+INVOICE_NUMBER_MAX = 64  # the cap sql_guard.record_decision enforces
 SKU_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,31}$")
 PERCENT_RE = re.compile(r"(?<![\d.])\d+(?:\.\d+)?\s?%")
 INSTRUCTION_RES = (
@@ -120,6 +121,11 @@ def verify_extraction(ex: ExtractedInvoice, ocr_text: str) -> tuple[Invoice | No
     """Check every copied value against the OCR text; build the ``Invoice`` if all pass."""
     c = _Checker(ocr_text)
     c.verbatim("invoice_number", ex.invoice_number)
+    if len(ex.invoice_number.strip()) > INVOICE_NUMBER_MAX:
+        c.errors.append(
+            f"invoice_number: {len(ex.invoice_number.strip())} characters is longer than "
+            f"{INVOICE_NUMBER_MAX}; copy only the invoice number itself"
+        )
     c.verbatim("vendor_name", ex.vendor_name, ignore_case=True)
     if ex.vendor_tax_id is not None:
         c.verbatim("vendor_tax_id", ex.vendor_tax_id)

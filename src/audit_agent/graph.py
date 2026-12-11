@@ -404,7 +404,7 @@ async def start_audit(raw: RawInvoice, *, deps: Deps, run_id: str | None = None)
     """Run a new audit up to completion or the review pause.
 
     Idempotent per run id: a run that stopped mid-way continues; a run awaiting review or
-    completed is returned as it is."""
+    completed is returned as it is. Reusing a run id for a different invoice is a conflict."""
     rid = run_id or uuid.uuid4().hex
     if not _ID_RE.fullmatch(rid):
         raise ValueError(f"run_id must match {ID_PATTERN}")
@@ -419,6 +419,11 @@ async def start_audit(raw: RawInvoice, *, deps: Deps, run_id: str | None = None)
                     backend=deps.settings.llm_backend,
                 )
                 await app.ainvoke({"run_id": rid, "raw": raw}, _config(rid))
+            elif snap.values["raw"] != raw:
+                existing = snap.values["raw"].source_id
+                raise RunStateError(
+                    f"run {rid!r} already exists for a different invoice ({existing})"
+                )
             elif snap.next and not snap.interrupts:
                 log_event("audit_continue", next=list(snap.next))
                 await app.ainvoke(None, _config(rid))
